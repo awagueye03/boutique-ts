@@ -1,4 +1,4 @@
-import type { Produit, Tri } from "./types.ts";
+import type { Produit, Tri, LignePanier } from "./types.ts";
 const formateur = new Intl.NumberFormat("fr-SN", { style: "currency", currency: "XOF" });
 
 export function formatPrix(montant: number): string {
@@ -15,4 +15,31 @@ export function trierProduits(produits: Produit[], tri: Tri): Produit[] {
     case "prix-decroissant": return produits.toSorted((a, b) => b.prix - a.prix);
     case "nom": return produits.toSorted((a, b) => a.nom.localeCompare(b.nom, "fr"));
   }
+}
+export function panierVersTexte(panier: LignePanier[]): string {
+  return JSON.stringify(panier.map((l) => ({ id: l.produit.id, quantite: l.quantite })));
+}
+
+export function texteVersPanier(texte: string | null, catalogue: Produit[]): LignePanier[] {
+  if (texte === null) return [];
+  let donnees: unknown;
+  try {
+    donnees = JSON.parse(texte);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(donnees)) return [];
+
+  let panier: LignePanier[] = [];
+  for (const item of donnees as unknown[]) {
+    if (typeof item !== "object" || item === null) continue;
+    if (!("id" in item) || !("quantite" in item)) continue;
+    const { id, quantite } = item;
+    if (typeof quantite !== "number" || !Number.isInteger(quantite) || quantite < 1) continue;
+    const produit = catalogue.find((p) => p.id === id);
+    if (!produit || produit.stock === 0) continue;
+    if (panier.some((l) => l.produit.id === produit.id)) continue;
+    panier = [...panier, { produit, quantite: Math.min(quantite, produit.stock) }];
+  }
+  return panier;
 }

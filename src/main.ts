@@ -1,6 +1,6 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
-import { formatPrix, estTri, trierProduits } from "./outils.ts";
+import { formatPrix, estTri, trierProduits,panierVersTexte, texteVersPanier } from "./outils.ts";
 import type { Tri } from "./types.ts";
 import {changerQuantite, ajouterAuPanier, retirerDuPanier, nombreArticles, resumeCommande,codeValide, quantiteDans } from "./panier.ts";
 import type { Produit, LignePanier } from "./types.ts";
@@ -148,7 +148,9 @@ boutonVider.addEventListener("click", () => {
   if (confirm("Vider le panier ?")) {
     panier = [];
     afficherPanier();
+    localStorage.setItem("boutique-panier", panierVersTexte(panier));
   }
 });
 
 afficherPanier();
+panier = texteVersPanier(localStorage.getItem("boutique-panier"), catalogue);
