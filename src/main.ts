@@ -1,7 +1,7 @@
 import "./style.css";
 import { catalogue } from "./catalogue.ts";
 import { formatPrix } from "./outils.ts";
-import { ajouterAuPanier, retirerDuPanier, nombreArticles, totalPanier, quantiteDans } from "./panier.ts";
+import {changerQuantite, ajouterAuPanier, retirerDuPanier, nombreArticles, totalPanier, quantiteDans } from "./panier.ts";
 import type { Produit, LignePanier } from "./types.ts";
 
 function trouver<T extends HTMLElement>(selecteur: string): T {
@@ -59,20 +59,34 @@ function creerCarte(produit: Produit): HTMLElement {
   return carte;
 }
 
-function creerLignePanier(ligne: LignePanier): HTMLLIElement {
-  const li = document.createElement("li");
-  li.textContent = `${ligne.quantite} x ${ligne.produit.nom} : ${formatPrix(ligne.produit.prix * ligne.quantite)} `;
+function creerBouton(texte: string, action: () => void): HTMLButtonElement {
   const bouton = document.createElement("button");
   bouton.type = "button";
-  bouton.textContent = "Retirer";
-  bouton.addEventListener("click", () => {
-    panier = retirerDuPanier(panier, ligne.produit.id);
-    afficherPanier();
-  });
-  li.append(bouton);
-  return li;
+  bouton.textContent = texte;
+  bouton.addEventListener("click", action);
+  return bouton;
 }
 
+function creerLignePanier(ligne: LignePanier): HTMLLIElement {
+  const li = document.createElement("li");
+  const id = ligne.produit.id;
+  const moins = creerBouton("-", () => {
+    panier = changerQuantite(panier, id, -1);
+    afficherPanier();
+  });
+  const plus = creerBouton("+", () => {
+    panier = changerQuantite(panier, id, 1);
+    afficherPanier();
+  });
+  plus.disabled = ligne.quantite >= ligne.produit.stock;
+  const retirer = creerBouton("Retirer", () => {
+    panier = retirerDuPanier(panier, id);
+    afficherPanier();
+  });
+  li.append(moins, ` ${ligne.quantite} `, plus,
+    ` ${ligne.produit.nom} : ${formatPrix(ligne.produit.prix * ligne.quantite)} `, retirer);
+  return li;
+}
 function produitsAffiches(): Produit[] {
   const texte = champRecherche.value.trim().toLowerCase();
   const choix = filtreCategorie.value;
@@ -81,7 +95,6 @@ function produitsAffiches(): Produit[] {
     p.nom.toLowerCase().includes(texte)
   );
 }
-
 function afficherCatalogue(): void {
   const produits = produitsAffiches();
   if (produits.length === 0) {

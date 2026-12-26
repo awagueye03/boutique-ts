@@ -24,3 +24,10 @@ export function nombreArticles(panier: LignePanier[]): number {
 export function totalPanier(panier: LignePanier[]): number {
   return panier.reduce((total, l) => total + l.produit.prix * l.quantite, 0);
 }
+export function changerQuantite(panier: LignePanier[], idProduit: number, ecart: number): LignePanier[] {
+  return panier
+    .map((l) => l.produit.id === idProduit
+      ? { ...l, quantite: Math.min(l.quantite + ecart, l.produit.stock) }
+      : l)
+    .filter((l) => l.quantite > 0);
+}
