@@ -2,7 +2,7 @@ import "./style.css";
 import { catalogue } from "./catalogue.ts";
 import { formatPrix, estTri, trierProduits } from "./outils.ts";
 import type { Tri } from "./types.ts";
-import {changerQuantite, ajouterAuPanier, retirerDuPanier, nombreArticles, totalPanier, quantiteDans } from "./panier.ts";
+import {changerQuantite, ajouterAuPanier, retirerDuPanier, nombreArticles, resumeCommande,codeValide, quantiteDans } from "./panier.ts";
 import type { Produit, LignePanier } from "./types.ts";
 
 function trouver<T extends HTMLElement>(selecteur: string): T {
@@ -23,6 +23,22 @@ const messageVide = trouver<HTMLParagraphElement>("#panier-vide");
 const boutonVider = trouver<HTMLButtonElement>("#vider");
 
 let panier: LignePanier[] = [];
+let codePromo = "";
+const formPromo = trouver<HTMLFormElement>("#form-promo");
+const champCode = trouver<HTMLInputElement>("#code");
+const messagePromo = trouver<HTMLParagraphElement>("#message-promo");
+const zoneSousTotal = trouver<HTMLSpanElement>("#sous-total");
+const zoneRemise = trouver<HTMLSpanElement>("#remise");
+const zoneLivraison = trouver<HTMLSpanElement>("#livraison");
+
+formPromo.addEventListener("submit", (event) => {
+  event.preventDefault();
+  codePromo = champCode.value;
+  messagePromo.textContent = codeValide(codePromo)
+    ? "Code TERANGA10 appliqué : 10 % de remise."
+    : "Code inconnu.";
+  afficherPanier();
+});
 let tri: Tri = "aucun";
 const choixTri = trouver<HTMLSelectElement>("#tri");
 choixTri.addEventListener("change", () => {
@@ -115,7 +131,11 @@ function afficherCatalogue(): void {
 
 function afficherPanier(): void {
   listePanier.replaceChildren(...panier.map(creerLignePanier));
-  zoneTotal.textContent = formatPrix(totalPanier(panier));
+  const resume = resumeCommande(panier, codePromo);
+  zoneSousTotal.textContent = formatPrix(resume.sousTotal);
+  zoneRemise.textContent = formatPrix(resume.remise);
+  zoneLivraison.textContent = resume.livraison === 0 ? "Offerte" : formatPrix(resume.livraison);
+  zoneTotal.textContent = formatPrix(resume.total);
   compteur.textContent = String(nombreArticles(panier));
   messageVide.hidden = panier.length > 0;
   boutonVider.disabled = panier.length === 0;
